@@ -13,34 +13,23 @@ export default function CartDrawer() {
     discountAmount,
     cartTotalAfterDiscount,
     promoCode,
-    setPromoCode,
+    applyPromoCode,
     updateCartQty,
     removeFromCart,
     navigate,
-    addToast,
   } = useStore()
 
   const [codeInput, setCodeInput] = useState(promoCode)
 
   if (!cartOpen) return null
 
-  const freeShipThreshold = 100
+  const freeShipThreshold = 500
   const remainingForFreeShip = Math.max(0, freeShipThreshold - cartTotalAfterDiscount)
   const freeShipProgress = Math.min(100, (cartTotalAfterDiscount / freeShipThreshold) * 100)
 
   const handleApplyPromo = (e) => {
     e.preventDefault()
-    const clean = codeInput.trim().toUpperCase()
-    if (!clean) {
-      setPromoCode('')
-      return
-    }
-    if (clean === 'AURA10' || clean === 'WELCOME15') {
-      setPromoCode(clean)
-      addToast(`Promo code ${clean} applied!`)
-    } else {
-      addToast('Try code AURA10 (10% off) or WELCOME15 (15% off).', 'info')
-    }
+    applyPromoCode(codeInput)
   }
 
   return (
@@ -233,16 +222,27 @@ export default function CartDrawer() {
               </div>
             </div>
 
-            <button
-              onClick={() => {
-                setCartOpen(false)
-                navigate('/checkout')
-              }}
-              className="w-full h-12 rounded-xl bg-[#006D77] hover:bg-[#00555E] text-[#FFFDF9] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors shadow-sm cursor-pointer"
-            >
-              Proceed to Checkout
-              <ArrowRight size={16} />
-            </button>
+            <div className="space-y-2">
+              <button
+                onClick={() => {
+                  setCartOpen(false)
+                  navigate('/cart')
+                }}
+                className="w-full h-10 rounded-xl bg-[#EDE4D3] hover:bg-[#83C5BE]/40 text-[#263238] text-xs font-semibold transition-colors cursor-pointer"
+              >
+                View Full Cart
+              </button>
+              <button
+                onClick={() => {
+                  setCartOpen(false)
+                  navigate('/checkout')
+                }}
+                className="w-full h-12 rounded-xl bg-[#006D77] hover:bg-[#00555E] text-[#FFFDF9] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors shadow-sm cursor-pointer"
+              >
+                Proceed to Checkout
+                <ArrowRight size={16} />
+              </button>
+            </div>
           </div>
         )}
       </aside>

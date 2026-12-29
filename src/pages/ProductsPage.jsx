@@ -111,6 +111,7 @@ export default function ProductsPage() {
         const match =
           p.name.toLowerCase().includes(q) ||
           p.shortDescription.toLowerCase().includes(q) ||
+          (p.keywords || '').toLowerCase().includes(q) ||
           brandName.includes(q) ||
           catName.includes(q) ||
           deliveryName.includes(q)
@@ -125,6 +126,15 @@ export default function ProductsPage() {
           return a.price - b.price
         case 'price-desc':
           return b.price - a.price
+        case 'discount-desc': {
+          const discA = a.compareAtPrice && a.compareAtPrice > a.price
+            ? (a.compareAtPrice - a.price) / a.compareAtPrice
+            : 0
+          const discB = b.compareAtPrice && b.compareAtPrice > b.price
+            ? (b.compareAtPrice - b.price) / b.compareAtPrice
+            : 0
+          return discB - discA
+        }
         case 'rating':
           return b.rating - a.rating
         case 'newest':
@@ -414,6 +424,7 @@ export default function ProductsPage() {
             <option value="featured">Sort: Featured</option>
             <option value="price-asc">Price: Low to High</option>
             <option value="price-desc">Price: High to Low</option>
+            <option value="discount-desc">Biggest Discount</option>
             <option value="rating">Highest Rated</option>
             <option value="newest">Newest Arrivals</option>
           </select>

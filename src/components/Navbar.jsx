@@ -65,6 +65,7 @@ export default function Navbar() {
           return (
             p.name.toLowerCase().includes(trimmed) ||
             p.shortDescription.toLowerCase().includes(trimmed) ||
+            (p.keywords || '').toLowerCase().includes(trimmed) ||
             brandName.toLowerCase().includes(trimmed)
           )
         })
@@ -90,9 +91,9 @@ export default function Navbar() {
     <header className="sticky top-0 z-50 bg-[#006D77] text-[#FFFDF9] shadow-md border-b border-[#00555E]">
       {/* Subtle announcement bar */}
       <div className="bg-[#00555E] text-[#E6F2F1] text-[11px] sm:text-xs py-1.5 px-4 text-center tracking-wide">
-        Complimentary shipping on orders over <span className="font-semibold text-[#FFFDF9]">$100</span>
+        Complimentary shipping on orders over <span className="font-semibold text-[#FFFDF9]">₹500</span>
         <span className="mx-2 text-[#83C5BE]">•</span>
-        Save 10% with code <span className="font-semibold text-[#83C5BE]">AURA10</span>
+        Save 10% with code <span className="font-semibold text-[#83C5BE]">WELCOME10</span>
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

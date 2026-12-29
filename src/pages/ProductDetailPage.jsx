@@ -322,7 +322,7 @@ export default function ProductDetailPage({ slug }) {
           {/* Trust Micro Bar */}
           <div className="grid grid-cols-3 gap-3 pt-1">
             {[
-              { icon: Truck, label: 'Free shipping $100+' },
+              { icon: Truck, label: 'Free shipping ₹500+' },
               { icon: RefreshCcw, label: '30-day returns' },
               { icon: ShieldCheck, label: '2-year warranty' },
             ].map(({ icon: Icon, label }) => (
@@ -373,23 +373,38 @@ export default function ProductDetailPage({ slug }) {
         </div>
 
         <div className="lg:col-span-5">
-          <form
-            onSubmit={handleReviewSubmit}
-            className="bg-[#EDE4D3] border border-[#DDD3C2] rounded-2xl p-6 space-y-4 sticky top-28"
-          >
-            <h3 className="font-display text-xl text-[#263238]">Write a Review</h3>
-            <div className="space-y-3">
-              <div>
-                <label className="block text-xs font-semibold text-[#546E7A] mb-1">Your Name</label>
-                <input
-                  type="text"
-                  required
-                  value={reviewForm.author}
-                  onChange={(e) => setReviewForm({ ...reviewForm, author: e.target.value })}
-                  placeholder="Maya Lin"
-                  className="w-full h-10 px-3.5 rounded-xl bg-[#FFFDF9] border border-[#DDD3C2] text-sm focus:outline-none focus:border-[#006D77]"
-                />
-              </div>
+          {!currentUser ? (
+            <div className="bg-[#EDE4D3] border border-[#DDD3C2] rounded-2xl p-6 space-y-3 sticky top-28">
+              <h3 className="font-display text-xl text-[#263238]">Write a Review</h3>
+              <p className="text-sm text-[#546E7A]">
+                Please sign in to leave a 1–5 star rating and review for this product.
+              </p>
+              <button
+                type="button"
+                onClick={() => setAuthModal({ open: true, mode: 'login' })}
+                className="w-full h-11 rounded-xl bg-[#006D77] hover:bg-[#00555E] text-[#FFFDF9] text-sm font-semibold transition-colors cursor-pointer"
+              >
+                Sign In to Review
+              </button>
+            </div>
+          ) : (
+            <form
+              onSubmit={handleReviewSubmit}
+              className="bg-[#EDE4D3] border border-[#DDD3C2] rounded-2xl p-6 space-y-4 sticky top-28"
+            >
+              <h3 className="font-display text-xl text-[#263238]">Write a Review</h3>
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[#546E7A] mb-1">Your Name</label>
+                  <input
+                    type="text"
+                    required
+                    value={reviewForm.author}
+                    onChange={(e) => setReviewForm({ ...reviewForm, author: e.target.value })}
+                    placeholder="Maya Lin"
+                    className="w-full h-10 px-3.5 rounded-xl bg-[#FFFDF9] border border-[#DDD3C2] text-sm focus:outline-none focus:border-[#006D77]"
+                  />
+                </div>
 
               <div>
                 <label className="block text-xs font-semibold text-[#546E7A] mb-1">Rating</label>
@@ -443,6 +458,7 @@ export default function ProductDetailPage({ slug }) {
               Submit Review
             </button>
           </form>
+          )}
         </div>
       </section>
 

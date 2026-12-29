@@ -13,6 +13,27 @@ function parseHash() {
   return { path, params, full: raw }
 }
 
+const COUPONS_STORAGE_KEY = 'aura_store_coupons_v1'
+
+const DEFAULT_COUPONS = [
+  { id: 'coup-1', code: 'WELCOME10', discountPercent: 10, active: true, description: '10% off welcome offer' },
+  { id: 'coup-2', code: 'AURA10', discountPercent: 10, active: true, description: '10% off Aura journal' },
+  { id: 'coup-3', code: 'WELCOME15', discountPercent: 15, active: true, description: '15% off seasonal welcome' },
+]
+
+function loadInitialCoupons() {
+  try {
+    const raw = window.localStorage.getItem(COUPONS_STORAGE_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed)) return parsed
+    }
+  } catch {
+    // ignore storage read errors
+  }
+  return DEFAULT_COUPONS
+}
+
 export function StoreProvider({ children }) {
   const [initial] = useState(() => loadInitialState())
 
@@ -25,6 +46,7 @@ export function StoreProvider({ children }) {
   const [wishlist, setWishlist] = useState(initial.wishlist)
   const [orders, setOrders] = useState(initial.orders)
   const [newsletter, setNewsletter] = useState(initial.newsletter)
+  const [coupons, setCoupons] = useState(() => loadInitialCoupons())
 
   const [route, setRoute] = useState(() => parseHash())
   const [cartOpen, setCartOpen] = useState(false)
@@ -44,6 +66,7 @@ export function StoreProvider({ children }) {
   useEffect(() => writeStorage(STORAGE_KEYS.wishlist, wishlist), [wishlist])
   useEffect(() => writeStorage(STORAGE_KEYS.orders, orders), [orders])
   useEffect(() => writeStorage(STORAGE_KEYS.newsletter, newsletter), [newsletter])
+  useEffect(() => writeStorage(COUPONS_STORAGE_KEY, coupons), [coupons])
 
   // Hash routing listener
   useEffect(() => {
@@ -120,12 +143,16 @@ export function StoreProvider({ children }) {
     [cartItems]
   )
 
-  const discountAmount = useMemo(() => {
+  const activeCoupon = useMemo(() => {
     const code = promoCode.trim().toUpperCase()
-    if (code === 'AURA10') return cartSubtotal * 0.1
-    if (code === 'WELCOME15') return cartSubtotal * 0.15
-    return 0
-  }, [promoCode, cartSubtotal])
+    if (!code) return null
+    return coupons.find((c) => c.code.toUpperCase() === code && c.active) || null
+  }, [promoCode, coupons])
+
+  const discountAmount = useMemo(() => {
+    if (!activeCoupon) return 0
+    return cartSubtotal * (Number(activeCoupon.discountPercent) / 100)
+  }, [activeCoupon, cartSubtotal])
 
   const totalDiscountSaved = markdownSavings + discountAmount
   const cartTotalAfterDiscount = Math.max(0, cartSubtotal - discountAmount)
@@ -587,6 +614,84 @@ export function StoreProvider({ children }) {
     [addToast]
   )
 
+  // Admin CRUD: Coupons
+  const applyPromoCode = useCallback(
+    (rawCode) => {
+      const clean = String(rawCode || '').trim().toUpperCase()
+      if (!clean) {
+        setPromoCode('')
+        addToast('Promo code cleared', 'info')
+        return false
+      }
+      const match = coupons.find((c) => c.code.toUpperCase() === clean && c.active)
+      if (!match) {
+        addToast('Invalid or inactive coupon code. Try WELCOME10.', 'error')
+        return false
+      }
+      setPromoCode(match.code)
+      addToast(`Coupon ${match.code} applied (${match.discountPercent}% off)!`)
+      return true
+    },
+    [coupons, addToast]
+  )
+
+  const saveCoupon = useCallback(
+    ({ id, code, discountPercent, description = '', active = true }) => {
+      const cleanCode = code.trim().toUpperCase()
+      const pct = Math.max(1, Math.min(90, Number(discountPercent) || 10))
+      if (!cleanCode) return
+      if (id) {
+        setCoupons((prev) =>
+          prev.map((c) =>
+            c.id === id ? { ...c, code: cleanCode, discountPercent: pct, description, active } : c
+          )
+        )
+        addToast(`Updated coupon ${cleanCode}`)
+      } else {
+        if (coupons.some((c) => c.code.toUpperCase() === cleanCode)) {
+          addToast(`Coupon ${cleanCode} already exists`, 'error')
+          return
+        }
+        const next = {
+          id: generateId('coup'),
+          code: cleanCode,
+          discountPercent: pct,
+          description: description.trim() || `${pct}% off storewide`,
+          active,
+        }
+        setCoupons((prev) => [next, ...prev])
+        addToast(`Created coupon ${cleanCode} (${pct}% off)`)
+      }
+    },
+    [coupons, addToast]
+  )
+
+  const toggleCoupon = useCallback(
+    (couponId) => {
+      setCoupons((prev) =>
+        prev.map((c) => {
+          if (c.id !== couponId) return c
+          const nextActive = !c.active
+          addToast(`Coupon ${c.code} ${nextActive ? 'enabled' : 'disabled'}`, 'info')
+          return { ...c, active: nextActive }
+        })
+      )
+    },
+    [addToast]
+  )
+
+  const deleteCoupon = useCallback(
+    (couponId) => {
+      const target = coupons.find((c) => c.id === couponId)
+      setCoupons((prev) => prev.filter((c) => c.id !== couponId))
+      if (target && promoCode.toUpperCase() === target.code.toUpperCase()) {
+        setPromoCode('')
+      }
+      addToast(`Deleted coupon ${target?.code || ''}`, 'info')
+    },
+    [coupons, promoCode, addToast]
+  )
+
   // Newsletter
   const subscribeNewsletter = useCallback(
     (email) => {
@@ -600,7 +705,7 @@ export function StoreProvider({ children }) {
         return true
       }
       setNewsletter((prev) => [...prev, normalized])
-      addToast('Welcome! Use code AURA10 for 10% off your first order.')
+      addToast('Welcome! Use code WELCOME10 for 10% off your first order.')
       return true
     },
     [newsletter, addToast]
@@ -618,6 +723,7 @@ export function StoreProvider({ children }) {
     setWishlist(fresh.wishlist)
     setOrders(fresh.orders)
     setNewsletter(fresh.newsletter)
+    setCoupons(DEFAULT_COUPONS)
     setPromoCode('')
     addToast('Demo store data has been reset to defaults.', 'info')
   }, [addToast])
@@ -650,6 +756,8 @@ export function StoreProvider({ children }) {
     cartTotalAfterDiscount,
     promoCode,
     setPromoCode,
+    coupons,
+    activeCoupon,
     wishlist,
     wishlistProducts,
     orders,
@@ -680,6 +788,10 @@ export function StoreProvider({ children }) {
     updateCartQty,
     removeFromCart,
     clearCart,
+    applyPromoCode,
+    saveCoupon,
+    toggleCoupon,
+    deleteCoupon,
     toggleWishlist,
     isWishlisted,
     moveWishlistToCart,
